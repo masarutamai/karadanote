@@ -1,0 +1,840 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>からだノート</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#2C7A7B">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="からだノート">
+<link rel="apple-touch-icon" href="icon-180.png">
+<style>
+  :root{
+    --bg:#EFF3F6; --panel:#FFFFFF; --ink:#1C3444; --sub:#64798A;
+    --teal:#2C7A7B; --wt:#2E6E8E; --bp:#C05A5A; --bp2:#D89090; --slp:#6B5B8E;
+    --line:#DBE3E9; --green:#3E7C4F; --red:#C05A3A;
+  }
+  *{box-sizing:border-box; margin:0; padding:0;}
+  body{
+    font-family:"Hiragino Sans","Noto Sans JP","Yu Gothic",sans-serif;
+    background:var(--bg); color:var(--ink); padding:20px 16px 60px;
+    max-width:1000px; margin:0 auto; font-feature-settings:"tnum";
+  }
+  header{margin-bottom:16px;}
+  .eyebrow{font-size:10.5px; letter-spacing:.24em; color:var(--sub); font-weight:700;}
+  h1{font-size:24px; font-weight:800; margin-top:3px;}
+  h1 small{font-size:12px; color:var(--sub); font-weight:500; margin-left:8px;}
+
+  .grid{display:grid; grid-template-columns:340px 1fr; gap:14px; align-items:start;}
+  @media(max-width:760px){.grid{grid-template-columns:1fr;}}
+
+  .panel{background:var(--panel); border:1px solid var(--line); border-radius:14px; padding:16px; margin-bottom:14px;}
+  .panel h2{font-size:11.5px; letter-spacing:.16em; color:var(--sub); font-weight:700; margin-bottom:12px;}
+
+  label{font-size:11.5px; color:var(--sub); font-weight:600; display:block; margin-bottom:4px;}
+  input[type=date],input[type=number],input[type=text],input[type=time]{
+    width:100%; padding:9px 10px; border:1px solid var(--line); border-radius:8px;
+    font-size:15px; font-family:inherit; background:#FAFBFC; color:var(--ink);
+  }
+  .frow{display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:10px;}
+  .sec{font-size:12px; font-weight:800; margin:14px 0 8px; display:flex; align-items:center; gap:7px;}
+  .sec .sw{width:10px; height:10px; border-radius:3px;}
+  .btn{width:100%; background:var(--teal); color:#fff; border:none; border-radius:9px;
+    padding:12px; font-size:15px; font-weight:700; cursor:pointer; font-family:inherit; margin-top:8px;}
+  .btn:active{filter:brightness(1.1);}
+  .msg{font-size:11.5px; color:var(--red); margin-top:6px; display:none;}
+  .saved{font-size:11.5px; color:var(--green); font-weight:700; margin-top:8px;}
+  .saved.err{color:var(--red);}
+
+  /* latest cards */
+  .cards{display:grid; grid-template-columns:1fr 1fr; gap:10px;}
+  .card{background:#F6F9FA; border:1px solid var(--line); border-radius:10px; padding:11px 12px;}
+  .card small{font-size:10.5px; color:var(--sub); font-weight:700; display:block;}
+  .card b{font-size:20px; font-weight:800;}
+  .card .u{font-size:11px; color:var(--sub); font-weight:600;}
+  .diff{font-size:11px; font-weight:800; margin-left:5px;}
+  .dn{color:var(--green);} .up{color:var(--red);} .fl{color:var(--sub);}
+
+  svg{width:100%; height:auto; display:block;}
+  .note{font-size:10.5px; color:var(--sub); margin-top:6px; line-height:1.6;}
+
+  .h-item{display:flex; justify-content:space-between; align-items:center; padding:8px 2px; border-bottom:1px dotted var(--line); font-size:12.5px;}
+  .h-item .d{font-weight:700; width:76px; flex:none;}
+  .h-item .vals{flex:1; color:var(--sub); font-size:11.5px; line-height:1.6;}
+  .del{background:none; border:none; color:#B9C4CB; font-size:15px; cursor:pointer; margin-left:8px; padding:4px;}
+  .del:hover{color:var(--red);}
+  .empty{font-size:12.5px; color:var(--sub); text-align:center; padding:14px 0;}
+  .loading{text-align:center; color:var(--sub); font-size:13px; padding:30px 0;}
+
+  .brow{display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:10px;}
+  .btn2{background:#fff; color:var(--ink); border:1.5px solid var(--line); border-radius:8px;
+    padding:10px; font-size:13px; font-weight:700; cursor:pointer; font-family:inherit;}
+  .btn2:hover{border-color:var(--teal); color:var(--teal);}
+  textarea{width:100%; height:70px; border:1px solid var(--line); border-radius:8px;
+    padding:9px 10px; font-size:11.5px; font-family:inherit; background:#FAFBFC; resize:vertical; color:var(--ink);}
+
+  .lt{width:100%; border-collapse:collapse; font-size:12px;}
+  .lt th{font-size:10.5px; color:var(--sub); text-align:left; font-weight:700; padding:4px 6px; border-bottom:2px solid var(--line);}
+  .lt td{padding:6px; border-bottom:1px dotted var(--line);}
+  .lt .num{text-align:right; font-weight:700; white-space:nowrap;}
+  .lt .sub2{color:var(--sub); font-weight:500;}
+  .lu{font-size:9.5px; color:var(--sub); margin-left:4px;}
+  .rng{width:54px; padding:3px 4px; border:1px solid var(--line); border-radius:5px; font-size:11px; font-family:inherit;}
+  .lsel{width:100%; padding:9px 10px; border:1px solid var(--line); border-radius:8px;
+    font-size:14px; font-family:inherit; background:#FAFBFC; color:var(--ink); margin-bottom:10px;}
+
+  .tip{border-left:3px solid var(--teal); background:#F0F7F7; padding:9px 12px;
+    border-radius:0 8px 8px 0; font-size:12.5px; line-height:1.7; margin-bottom:8px;}
+  .tip.warn{border-left-color:var(--red); background:#FBF3F1;}
+
+  .ringwrap{display:flex; align-items:center; gap:16px;}
+  .ring{width:126px; height:126px; flex:none;}
+  .kpis{flex:1;}
+  .kpi{margin-bottom:8px;}
+  .kpi b{font-size:20px; font-weight:800; display:block;}
+  .kpi small{font-size:10.5px; color:var(--sub);}
+  .goalrow{display:flex; align-items:center; gap:6px; font-size:12px; color:var(--sub); margin-top:2px; flex-wrap:wrap;}
+  .goalrow input{width:60px; padding:4px 6px; border:1px solid var(--line); border-radius:6px; font-size:13px; font-family:inherit; text-align:right;}
+
+  .medrow{display:flex; gap:9px; align-items:center; font-size:13px; font-weight:600;
+    padding:8px 2px; border-bottom:1px dotted var(--line); cursor:pointer;}
+  .medrow input[type=checkbox]{width:17px; height:17px; accent-color:var(--teal); flex:none;}
+
+  .cheer{position:fixed; left:50%; bottom:26px; transform:translateX(-50%) translateY(24px);
+    background:var(--ink); color:#fff; padding:13px 20px; border-radius:14px;
+    font-size:13.5px; font-weight:700; line-height:1.6; text-align:center;
+    box-shadow:0 8px 24px rgba(15,30,40,.28); opacity:0; transition:all .45s; max-width:88%; z-index:9; pointer-events:none;}
+  .cheer.show{opacity:1; transform:translateX(-50%) translateY(0);}
+</style>
+</head>
+<body>
+<header>
+  <div class="eyebrow">PERSONAL HEALTH RECORD</div>
+  <h1>からだノート<small>体重・血圧・睡眠・検査・歩みをひとつに</small></h1>
+</header>
+
+<div id="app"><div class="loading">読み込み中…</div></div>
+<div class="cheer" id="cheer"></div>
+
+<script>
+const KEY='karada-data';
+let D={entries:[],labs:[],labItems:null}; // entries:日々の記録 / labs:血液検査 / labItems:項目マスタ
+let storageOK=true, lastSaved=null;
+
+function todayStr(d=new Date()){
+  const z=n=>String(n).padStart(2,'0');
+  return `${d.getFullYear()}-${z(d.getMonth()+1)}-${z(d.getDate())}`;
+}
+function fmtDate(s){
+  const [y,m,d]=s.split('-');
+  const w='日月火水木金土'[new Date(+y,+m-1,+d).getDay()];
+  return `${+m}/${+d}(${w})`;
+}
+const r1=v=>Math.round(v*10)/10;
+function nowTime(){const d=new Date(),z=n=>String(n).padStart(2,'0');return `${z(d.getHours())}:${z(d.getMinutes())}`;}
+function bpReadings(){ // 全記録をフラットに {date,t,sys,dia,pulse}
+  const out=[];
+  D.entries.forEach(e=>(e.bp||[]).forEach(r=>out.push({date:e.date, t:r.t, sys:r.sys, dia:r.dia, pulse:r.pulse})));
+  return out.sort((a,b)=>a.date.localeCompare(b.date)||String(a.t||'').localeCompare(String(b.t||'')));
+}
+function dayBPAvg(e){ // 同日複数回の日内平均
+  const arr=e.bp||[]; if(!arr.length) return null;
+  const av=k=>{const v=arr.filter(r=>r[k]!=null); return v.length?Math.round(v.reduce((a,r)=>a+r[k],0)/v.length):null;};
+  return {sys:av('sys'), dia:av('dia'), pulse:av('pulse')};
+}
+
+async function load(){
+  try{
+    const r=localStorage.getItem(KEY);
+    if(r) D=JSON.parse(r);
+  }catch(e){}
+  ensureLab();
+  render();
+}
+async function save(){
+  try{ localStorage.setItem(KEY, JSON.stringify(D)); storageOK=true; lastSaved=new Date(); }
+  catch(e){ storageOK=false; }
+}
+
+function latest(key){ // その項目が入っている直近の記録(と一つ前)
+  const arr=D.entries.filter(e=>e[key]!=null).sort((a,b)=>a.date.localeCompare(b.date));
+  return {cur:arr[arr.length-1], prev:arr[arr.length-2]};
+}
+
+/* ---------- グラフ(直近30日) ---------- */
+function frame(W,H,L,B,T,minV,maxV,days){
+  const x=i=>L+(W-L-8)*i/(days-1);
+  const y=v=>T+(H-T-B)*(1-(v-minV)/(maxV-minV||1));
+  return {x,y};
+}
+function axis(W,H,L,B,T,minV,maxV){
+  let s='';
+  for(let g=0;g<=3;g++){
+    const v=minV+(maxV-minV)*g/3;
+    const yy=T+(H-T-B)*(1-g/3);
+    s+=`<line x1="${L}" y1="${yy}" x2="${W-8}" y2="${yy}" stroke="#E7EDF1"/>`;
+    s+=`<text x="${L-6}" y="${yy+4}" font-size="10" fill="var(--sub)" text-anchor="end">${r1(v)}</text>`;
+  }
+  return s;
+}
+function last30(key){
+  const out=[];
+  for(let i=29;i>=0;i--){
+    const d=new Date(); d.setDate(d.getDate()-i);
+    const ds=todayStr(d);
+    const e=D.entries.find(x=>x.date===ds);
+    out.push({i:29-i, day:d.getDate(), v:e&&e[key]!=null?e[key]:null});
+  }
+  return out;
+}
+function linePath(pts,x,y){
+  let p='', pen=false;
+  pts.forEach(pt=>{
+    if(pt.v==null){ pen=false; return; }
+    p+=(pen?' L':' M')+`${x(pt.i)},${y(pt.v)}`; pen=true;
+  });
+  return p;
+}
+function dots(pts,x,y,c){
+  return pts.filter(p=>p.v!=null).map(p=>`<circle cx="${x(p.i)}" cy="${y(p.v)}" r="3" fill="${c}"/>`).join('');
+}
+function dayLabels(x,H){
+  let s='';
+  for(let i=0;i<30;i+=5){
+    const d=new Date(); d.setDate(d.getDate()-(29-i));
+    s+=`<text x="${x(i)}" y="${H-6}" font-size="9.5" fill="var(--sub)" text-anchor="middle">${d.getMonth()+1}/${d.getDate()}</text>`;
+  }
+  return s;
+}
+
+function chartWeight(){
+  const pts=last30('weight');
+  const vals=pts.filter(p=>p.v!=null).map(p=>p.v);
+  if(!vals.length) return '<div class="empty">体重の記録がまだありません。</div>';
+  const mn=Math.min(...vals)-0.5, mx=Math.max(...vals)+0.5;
+  const W=620,H=180,L=40,B=24,T=10;
+  const {x,y}=frame(W,H,L,B,T,mn,mx,30);
+  return `<svg viewBox="0 0 ${W} ${H}">${axis(W,H,L,B,T,mn,mx)}
+    <path d="${linePath(pts,x,y)}" fill="none" stroke="var(--wt)" stroke-width="2.4" stroke-linecap="round"/>
+    ${dots(pts,x,y,'var(--wt)')}${dayLabels(x,H)}</svg>`;
+}
+function chartBP(){
+  const sys=[],dia=[],pul=[];
+  for(let i=29;i>=0;i--){
+    const d=new Date(); d.setDate(d.getDate()-i);
+    const e=D.entries.find(x=>x.date===todayStr(d));
+    const a=e?dayBPAvg(e):null;
+    const idx=29-i;
+    sys.push({i:idx, v:a?a.sys:null});
+    dia.push({i:idx, v:a?a.dia:null});
+    pul.push({i:idx, v:a?a.pulse:null});
+  }
+  const vals=[...sys,...dia].filter(p=>p.v!=null).map(p=>p.v);
+  if(!vals.length) return '<div class="empty">血圧の記録がまだありません。</div>';
+  const mn=Math.min(60,Math.min(...vals)-5), mx=Math.max(145,Math.max(...vals)+5);
+  const W=620,H=190,L=40,B=24,T=10;
+  const {x,y}=frame(W,H,L,B,T,mn,mx,30);
+  let s=axis(W,H,L,B,T,mn,mx);
+  // 家庭血圧の参考ライン
+  [[135,'135'],[85,'85']].forEach(([v,t])=>{
+    s+=`<line x1="${L}" y1="${y(v)}" x2="${W-8}" y2="${y(v)}" stroke="#C9A6A6" stroke-dasharray="4 4"/>`;
+  });
+  s+=`<path d="${linePath(sys,x,y)}" fill="none" stroke="var(--bp)" stroke-width="2.4"/>`;
+  s+=`<path d="${linePath(dia,x,y)}" fill="none" stroke="var(--bp2)" stroke-width="2.4"/>`;
+  s+=dots(sys,x,y,'var(--bp)')+dots(dia,x,y,'var(--bp2)')+dayLabels(x,H);
+  const pv=pul.filter(p=>p.v!=null);
+  return `<svg viewBox="0 0 ${W} ${H}">${s}</svg>
+  <div class="note">— 上(収縮期) — 下(拡張期)。破線は家庭血圧の一般的な参考ライン(135/85)。複数回測った日は日内平均で表示。数値の評価はかかりつけ医とご相談を。${pv.length?`直近の脈拍:${pv[pv.length-1].v}拍/分`:''}</div>`;
+}
+function chartSleep(){
+  const pts=last30('sleep');
+  const vals=pts.filter(p=>p.v!=null).map(p=>p.v);
+  if(!vals.length) return '<div class="empty">睡眠の記録がまだありません。</div>';
+  const mx=Math.max(9,Math.max(...vals)+0.5);
+  const W=620,H=170,L=40,B=24,T=10;
+  const {x,y}=frame(W,H,L,B,T,0,mx,30);
+  let s=axis(W,H,L,B,T,0,mx);
+  s+=`<line x1="${L}" y1="${y(7)}" x2="${W-8}" y2="${y(7)}" stroke="#A99CC9" stroke-dasharray="4 4"/>`;
+  const bw=(W-L-8)/30;
+  pts.forEach(p=>{
+    if(p.v==null) return;
+    s+=`<rect x="${x(p.i)-bw*0.35}" y="${y(p.v)}" width="${bw*0.7}" height="${y(0)-y(p.v)}" rx="2" fill="var(--slp)" opacity=".85"/>`;
+  });
+  s+=dayLabels(x,H);
+  return `<svg viewBox="0 0 ${W} ${H}">${s}</svg><div class="note">破線は7時間の目安ライン。</div>`;
+}
+
+/* ---------- 血液検査 ---------- */
+const LAB_DEFAULTS=[
+  ['ldl','LDLコレステロール','mg/dL',65,139],
+  ['hdl','HDLコレステロール','mg/dL',40,90],
+  ['tg','中性脂肪','mg/dL',30,149],
+  ['glu','空腹時血糖','mg/dL',73,109],
+  ['hba1c','HbA1c','%',4.9,6.0],
+  ['ast','AST(GOT)','U/L',13,30],
+  ['alt','ALT(GPT)','U/L',10,42],
+  ['ggt','γ-GTP','U/L',13,64],
+  ['cre','クレアチニン','mg/dL',0.65,1.07],
+  ['ua','尿酸','mg/dL',3.7,7.0],
+  ['egfr','eGFR','mL/分/1.73㎡',60,null],
+  ['hb','ヘモグロビン','g/dL',13.7,16.8],
+];
+function ensureLab(){
+  if(!Array.isArray(D.entries)) D.entries=[];
+  if(!Array.isArray(D.labs)) D.labs=[];
+  D.labs=D.labs.filter(l=>/^\d{4}-\d{2}-\d{2}$/.test(l.date||'')&&l.v);
+  if(!Array.isArray(D.labItems)||!D.labItems.length)
+    D.labItems=LAB_DEFAULTS.map(([id,name,unit,min,max])=>({id,name,unit,min,max}));
+  if(!D.meds||typeof D.meds!=='object') D.meds={bp:false,glu:false,chol:false,blood:false};
+  if(!D.walk||!Array.isArray(D.walk.entries)) D.walk={goal:150, entries:[]};
+  if(!(+D.walk.goal>0)) D.walk.goal=150;
+  // 旧形式の血圧(1日1回・時刻なし)を複数回形式へ自動移行
+  D.entries.forEach(e=>{
+    if(e.sys!=null){
+      (e.bp=e.bp||[]).push({t:null, sys:e.sys, dia:e.dia??null, pulse:e.pulse??null});
+      delete e.sys; delete e.dia; delete e.pulse;
+    }
+  });
+}
+let selLab='ldl', editRanges=false;
+const escT=t=>String(t).replace(/[<>&"]/g,c=>({'<':'&lt;','>':'&gt;','&':'&amp;','"':'&quot;'}[c]));
+
+function labSorted(){ return [...D.labs].sort((a,b)=>a.date.localeCompare(b.date)); }
+
+function judge(it,v){
+  if(v==null) return '';
+  if(it.min!=null && v<it.min) return '<span style="color:#B08A3E;font-weight:800">▼ 低め</span>';
+  if(it.max!=null && v>it.max) return '<span style="color:var(--red);font-weight:800">▲ 高め</span>';
+  return '<span style="color:var(--green);font-weight:800">✓ 範囲内</span>';
+}
+
+function labInputs(){
+  let h='';
+  for(let i=0;i<D.labItems.length;i+=2){
+    const inp=it=>`<div><label>${it.name}(${it.unit})</label><input type="number" step="0.01" id="li_${it.id}" inputmode="decimal"></div>`;
+    h+=`<div class="frow">${inp(D.labItems[i])}${D.labItems[i+1]?inp(D.labItems[i+1]):'<div></div>'}</div>`;
+  }
+  return h;
+}
+
+function labEval(){
+  const L=labSorted();
+  if(!L.length) return '<div class="empty">検査結果を入力するとここに評価が出ます。</div>';
+  const cur=L[L.length-1], prev=L[L.length-2];
+  let rows='';
+  D.labItems.forEach(it=>{
+    const used=L.some(l=>l.v[it.id]!=null);
+    if(!used && !editRanges) return;
+    const v=cur.v[it.id], pv=prev?prev.v[it.id]:null;
+    const range=editRanges
+      ?`<input class="rng" type="number" step="0.01" value="${it.min??''}" onchange="setRange('${it.id}','min',this.value)"> 〜 <input class="rng" type="number" step="0.01" value="${it.max??''}" onchange="setRange('${it.id}','max',this.value)">`
+      :`${it.min??'—'} 〜 ${it.max??'—'}`;
+    rows+=`<tr><td>${it.name}<span class="lu">${it.unit}</span></td>
+      <td class="num">${v??'—'}</td><td class="num sub2">${pv??'—'}</td>
+      <td class="num sub2">${range}</td><td>${judge(it,v)}</td></tr>`;
+  });
+  return `<div class="note" style="margin:0 0 6px">最新:${fmtDate(cur.date)}${prev?` / 前回:${fmtDate(prev.date)}`:''}</div>
+  <table class="lt"><thead><tr><th>項目</th><th>最新</th><th>前回</th><th>基準範囲</th><th>判定</th></tr></thead><tbody>${rows}</tbody></table>`;
+}
+
+function labHistory(){
+  const L=labSorted().slice().reverse();
+  if(!L.length) return '';
+  return '<div style="margin-top:10px">'+L.map(l=>
+    `<div class="h-item"><div class="d">${fmtDate(l.date)}</div><div class="vals">${Object.keys(l.v).length}項目を記録</div><button class="del" onclick="delLab('${l.date}')">✕</button></div>`
+  ).join('')+'</div>';
+}
+
+function labChart(){
+  const it=D.labItems.find(x=>x.id===selLab)||D.labItems[0];
+  if(!it) return '';
+  const opts=D.labItems.map(x=>`<option value="${x.id}" ${x.id===it.id?'selected':''}>${x.name}</option>`).join('');
+  const sel=`<select class="lsel" onchange="selLab=this.value;render()">${opts}</select>`;
+  const L=labSorted().filter(l=>l.v[it.id]!=null);
+  if(!L.length) return sel+'<div class="empty">この項目の記録がまだありません。</div>';
+  const vals=L.map(l=>l.v[it.id]);
+  let lo=Math.min(...vals), hi=Math.max(...vals);
+  if(it.min!=null) lo=Math.min(lo,it.min);
+  if(it.max!=null) hi=Math.max(hi,it.max);
+  const pad=(hi-lo)*0.15||Math.abs(hi)*0.1||1; lo-=pad; hi+=pad;
+  const W=620,H=200,Lm=48,B=26,T=12,R=12,n=L.length;
+  const x=i=>Lm+(W-Lm-R)*(n===1?0.5:i/(n-1));
+  const y=v=>T+(H-T-B)*(1-(v-lo)/(hi-lo));
+  let s='';
+  for(let g=0;g<=3;g++){const v=lo+(hi-lo)*g/3, yy=y(v);
+    s+=`<line x1="${Lm}" y1="${yy}" x2="${W-R}" y2="${yy}" stroke="#E7EDF1"/><text x="${Lm-6}" y="${yy+4}" font-size="10" fill="var(--sub)" text-anchor="end">${r1(v)}</text>`;}
+  if(it.min!=null||it.max!=null){
+    const yTop=y(it.max!=null?Math.min(it.max,hi):hi), yBot=y(it.min!=null?Math.max(it.min,lo):lo);
+    s+=`<rect x="${Lm}" y="${yTop}" width="${W-Lm-R}" height="${Math.max(0,yBot-yTop)}" fill="#3E7C4F" opacity=".10"/>`;
+  }
+  s+=`<path d="M${L.map((l,i)=>`${x(i)},${y(l.v[it.id])}`).join(' L')}" fill="none" stroke="var(--teal)" stroke-width="2.4"/>`;
+  L.forEach((l,i)=>{
+    const v=l.v[it.id];
+    const out=(it.min!=null&&v<it.min)||(it.max!=null&&v>it.max);
+    s+=`<circle cx="${x(i)}" cy="${y(v)}" r="4" fill="${out?'var(--red)':'var(--teal)'}"/>`;
+    if(n<=8||i%2===0||i===n-1) s+=`<text x="${x(i)}" y="${H-8}" font-size="9.5" fill="var(--sub)" text-anchor="middle">${l.date.slice(2).replace(/-/g,'/')}</text>`;
+  });
+  return sel+`<svg viewBox="0 0 ${W} ${H}">${s}</svg><div class="note">薄緑の帯が基準範囲、赤い点は範囲外の値です。</div>`;
+}
+
+async function addLab(){
+  const date=document.getElementById('l_date').value;
+  const m=document.getElementById('lmsg');
+  if(!date){ m.textContent='検査日を入力してください。'; m.style.display='block'; return; }
+  const vals={}; let any=false;
+  D.labItems.forEach(it=>{
+    const el=document.getElementById('li_'+it.id);
+    if(el && el.value!==''){ vals[it.id]=+el.value; any=true; }
+  });
+  if(!any){ m.textContent='どれか1項目は入力してください。'; m.style.display='block'; return; }
+  let e=D.labs.find(x=>x.date===date);
+  if(!e){ e={date, v:{}}; D.labs.push(e); }
+  Object.assign(e.v, vals);
+  await save(); render();
+  showCheer('検査結果を記録しました。');
+}
+async function toggleMed(k,val){ D.meds[k]=!!val; await save(); render(); }
+async function delLab(date){ D.labs=D.labs.filter(l=>l.date!==date); await save(); render(); }
+async function setRange(id,side,val){
+  const it=D.labItems.find(x=>x.id===id);
+  if(it){ it[side]=(val===''?null:+val); await save(); }
+}
+async function addLabItem(){
+  const nm=escT(document.getElementById('ni_name').value.trim()).slice(0,24);
+  const un=escT(document.getElementById('ni_unit').value.trim()).slice(0,14);
+  const mn=document.getElementById('ni_min').value, mx=document.getElementById('ni_max').value;
+  if(!nm){ showCheer('項目名を入力してください。'); return; }
+  D.labItems.push({id:'c'+Date.now(), name:nm, unit:un, min:mn===''?null:+mn, max:mx===''?null:+mx});
+  await save(); render();
+  showCheer('項目を追加しました。');
+}
+
+function bpAvgBlock(){
+  const recs=bpReadings();
+  if(!recs.length) return '';
+  let block='';
+  // 直近30日の平均
+  const cut=(()=>{const d=new Date(); d.setDate(d.getDate()-29); return todayStr(d);})();
+  const last=recs.filter(e=>e.date>=cut);
+  if(last.length){
+    const sAvg=Math.round(last.reduce((a,e)=>a+e.sys,0)/last.length);
+    const dAvg=Math.round(last.reduce((a,e)=>a+e.dia,0)/last.length);
+    const ps=last.filter(e=>e.pulse!=null);
+    const pAvg=ps.length?Math.round(ps.reduce((a,e)=>a+e.pulse,0)/ps.length):null;
+    const am=last.filter(r=>r.t&&r.t<'12:00'), pm=last.filter(r=>r.t&&r.t>='12:00');
+    const seg=(arr,label)=>arr.length
+      ?`<div class="card"><small>${label}(${arr.length}回)</small><b>${Math.round(arr.reduce((a,r)=>a+r.sys,0)/arr.length)}/${Math.round(arr.reduce((a,r)=>a+r.dia,0)/arr.length)}</b></div>`
+      :'';
+    block+=`<div class="cards" style="margin-top:10px"><div class="card">
+      <small>直近30日の平均(${last.length}回測定)</small>
+      <b>${sAvg}/${dAvg}</b><span class="u">${pAvg!=null?` 脈 ${pAvg}`:''}</span></div>${seg(am,'朝の平均・正午前')}${seg(pm,'夜の平均・正午後')}</div>`;
+  }
+  // 月別平均(直近6ヶ月)
+  const byM={};
+  recs.forEach(e=>{ const m=e.date.slice(0,7); (byM[m]=byM[m]||[]).push(e); });
+  const months=Object.keys(byM).sort().slice(-6);
+  if(months.length){
+    block+=`<table class="lt" style="margin-top:10px"><thead><tr><th>月</th><th style="text-align:right">上の平均</th><th style="text-align:right">下の平均</th><th style="text-align:right">測定回数</th></tr></thead><tbody>`;
+    months.forEach(m=>{
+      const arr=byM[m];
+      const sa=Math.round(arr.reduce((a,e)=>a+e.sys,0)/arr.length);
+      const da=Math.round(arr.reduce((a,e)=>a+e.dia,0)/arr.length);
+      block+=`<tr><td>${+m.slice(5,7)}月<span class="lu">${m.slice(0,4)}</span></td><td class="num">${sa}</td><td class="num">${da}</td><td class="num sub2">${arr.length}</td></tr>`;
+    });
+    block+='</tbody></table>';
+  }
+  return block;
+}
+
+function walkCalc(){
+  const ws=(()=>{const x=new Date(); const day=(x.getDay()+6)%7; x.setDate(x.getDate()-day); return todayStr(x);})();
+  const weekE=D.walk.entries.filter(e=>e.date>=ws);
+  const weekMin=weekE.reduce((a,e)=>a+e.min,0);
+  const weekKm=weekE.reduce((a,e)=>a+(e.km||0),0);
+  const days=new Set(D.walk.entries.map(e=>e.date));
+  let streak=0, cur=new Date();
+  if(!days.has(todayStr(cur))) cur.setDate(cur.getDate()-1);
+  while(days.has(todayStr(cur))){ streak++; cur.setDate(cur.getDate()-1); }
+  return {weekMin,weekKm,streak};
+}
+const W_CHEERS=['いい歩きでした。積み重ねがすべてです。','今日の一歩が、未来の体をつくります。','記録完了。淡々と続く人がいちばん強い。','おつかれさまでした。風は気持ちよかったですか?','継続は才能に勝る。今日も一勝です。','歩いた分だけ、確実に前に進んでいます。'];
+const W_MILESTONES={3:'習慣の芽が出てきました。',7:'まる1週間!体が変わり始める頃です。',14:'2週間継続、もう立派な習慣です。',21:'3週間!歩くことが日常になりましたね。',30:'1か月継続は本物です。胸を張ってください。',50:'50日連続。もはや生活の一部です。',100:'100日連続。伝説の域です。'};
+function pickWalkCheer(before,after,entry){
+  if(D.walk.entries.length===1) return '記念すべき最初の一歩!ここからすべてが始まります。';
+  if(before.weekMin<D.walk.goal && after.weekMin>=D.walk.goal) return '🎉 今週の目標を達成!リングが満ちました。おみごとです。';
+  if(W_MILESTONES[after.streak] && after.streak>before.streak) return `🔥 ${after.streak}日連続!${W_MILESTONES[after.streak]}`;
+  if(before.streak===0 && after.streak>=1 && D.walk.entries.length>1) return 'おかえりなさい。休んでも、また歩き出せる人がいちばん強い。';
+  if(entry.min>=60) return '60分超えのロングウォーク!今夜はぐっすり眠れそうです。';
+  return W_CHEERS[Math.floor(Math.random()*W_CHEERS.length)];
+}
+function walkChart14(){
+  const bars=[]; let mx=30;
+  for(let i=13;i>=0;i--){
+    const d=new Date(); d.setDate(d.getDate()-i);
+    const ds=todayStr(d);
+    const v=D.walk.entries.filter(e=>e.date===ds).reduce((a,e)=>a+e.min,0);
+    mx=Math.max(mx,v);
+    bars.push({v,day:d.getDate(),wd:d.getDay()});
+  }
+  const W=620,H=150,B=24, bw=(W-10)/14;
+  let sv='';
+  bars.forEach((b,i)=>{
+    const h=(H-B-14)*(b.v/mx), x=5+i*bw, y=H-B-h;
+    sv+=`<rect x="${x+3}" y="${b.v>0?y:H-B-3}" width="${bw-6}" height="${b.v>0?h:3}" rx="3" fill="${b.v>0?'var(--green)':'#E4EBE2'}"/>`;
+    if(b.v>0) sv+=`<text x="${x+bw/2}" y="${y-4}" font-size="9.5" fill="var(--sub)" text-anchor="middle">${b.v}</text>`;
+    sv+=`<text x="${x+bw/2}" y="${H-8}" font-size="9.5" fill="${b.wd===0?'var(--red)':'var(--sub)'}" text-anchor="middle">${b.day}</text>`;
+  });
+  return `<svg viewBox="0 0 ${W} ${H}">${sv}</svg>`;
+}
+function walkRecent(){
+  const L=[...D.walk.entries].sort((a,b)=>b.date.localeCompare(a.date)||b.ts-a.ts).slice(0,10);
+  if(!L.length) return '<div class="empty">ウォーキングの記録がまだありません。きょうの記録から入力できます。</div>';
+  return '<div style="margin-top:8px">'+L.map(e=>`<div class="h-item"><div class="d">${fmtDate(e.date)}</div><div class="vals">${e.min}分${e.km?` / ${e.km}km`:''}</div><button class="del" onclick="delWalk(${e.ts})">✕</button></div>`).join('')+'</div>';
+}
+async function delWalk(ts){ D.walk.entries=D.walk.entries.filter(e=>e.ts!==ts); await save(); render(); }
+async function setWalkGoal(){ const g=+document.getElementById('wgoal').value; if(g>0){ D.walk.goal=g; await save(); render(); } }
+
+function exAdvice(){
+  const tips=[];
+  const cut30=(()=>{const d=new Date(); d.setDate(d.getDate()-29); return todayStr(d);})();
+  const R=bpReadings();
+  const bp30=R.filter(r=>r.date>=cut30);
+  const recent=R[R.length-1];
+
+  // 安全最優先:直近にかなり高い値がある場合は運動の助言をしない
+  if(recent && (recent.sys>=180 || recent.dia>=110)){
+    return [{warn:true, t:'直近の血圧にかなり高い値が記録されています。この状態で運動を始めたり強度を上げたりすることは勧められていません。まずは安静にし、早めに医療機関に相談してください。'}];
+  }
+
+  // 血圧の状況に応じて
+  if(bp30.length){
+    const sAvg=Math.round(bp30.reduce((a,r)=>a+r.sys,0)/bp30.length);
+    const dAvg=Math.round(bp30.reduce((a,r)=>a+r.dia,0)/bp30.length);
+    if(sAvg>=135 || dAvg>=85){
+      tips.push({t:`30日平均(${sAvg}/${dAvg})が家庭血圧の参考ライン以上です。ウォーキングなどの軽い有酸素運動を習慣にすることは血圧管理に役立つとされています。息が上がるほどの強度は避け、運動の可否や強度は一度かかりつけ医に確認しておくと安心です。`});
+    }else{
+      tips.push({t:`血圧の30日平均(${sAvg}/${dAvg})は落ち着いた範囲です。週150分(1日20分強)の早歩きを目安に、今の調子を保ちましょう。`});
+    }
+  }
+
+  // ウォーキングの継続(統合したあるくログ機能)
+  if(D.walk.entries.length){
+    const wc=walkCalc();
+    const dowW=(new Date().getDay()+6)%7, daysLeftW=7-dowW;
+    if(wc.weekMin>=D.walk.goal) tips.push({t:'今週のウォーキング目標はすでに達成。無理に上積みせず、疲れを残さないペース維持で。'});
+    else tips.push({t:`ウォーキング目標まであと${D.walk.goal-wc.weekMin}分。残り${daysLeftW}日なら1日${Math.ceil((D.walk.goal-wc.weekMin)/daysLeftW)}分ずつでクリアできます。`});
+    const dsW=o=>{const x=new Date(); x.setDate(x.getDate()-o); return todayStr(x);};
+    const sumW=(d1,d2)=>D.walk.entries.filter(e=>e.date>=d1&&e.date<=d2).reduce((a,e)=>a+e.min,0);
+    const l7=sumW(dsW(6),dsW(0)), p7=sumW(dsW(13),dsW(7));
+    if(p7>0 && l7<p7*0.8) tips.push({t:'ウォーキングは直近7日でペースダウン気味。距離より「ゼロの日を作らない」を優先すると立て直しやすいです。5分でも記録に。'});
+    if(wc.streak===0) tips.push({t:'ウォーキングの記録が途切れています。再開の日は10分だけでOK。歩き出せばだいたい続きます。'});
+  }
+
+  // 血糖値と筋トレ(血液検査データから)
+  const labL=labSorted();
+  const lv=id=>{ for(let i=labL.length-1;i>=0;i--){ if(labL[i].v[id]!=null) return {v:labL[i].v[id], date:labL[i].date}; } return null; };
+  const itemOf=id=>D.labItems.find(x=>x.id===id);
+  const glu=lv('glu'), a1c=lv('hba1c');
+  const above=(val,it)=>!!(val&&it&&it.max!=null&&val.v>it.max);
+  const gluHigh=above(glu,itemOf('glu')), a1cHigh=above(a1c,itemOf('hba1c'));
+  if(gluHigh||a1cHigh){
+    const what=[gluHigh?`空腹時血糖 ${glu.v}`:null, a1cHigh?`HbA1c ${a1c.v}%`:null].filter(Boolean).join('と');
+    tips.push({t:`直近の検査で${what}が基準範囲より高めです。筋肉は血糖の最大の受け皿とされ、スクワットなど大きな筋肉を使う筋トレを週2〜3回続けることは、ウォーキングと並んで血糖管理に役立つとされています。食後1時間ほどの軽い運動も血糖の上がり方を抑えるとされます。数値の評価と運動の進め方は医師にご相談を。特に薬で血糖を下げている場合は、運動時の低血糖への注意が必要です。`});
+    tips.push({t:`筋トレのコツ:力を入れる瞬間に息を止めていきむと血圧が急上昇します。「上げるときに吐く・下ろすときに吸う」で呼吸を止めないこと。回数は「あと2回できる」くらいの余裕を残せば十分です。`});
+  }else if(glu||a1c){
+    tips.push({t:`血糖の検査値は基準範囲内です。この状態を保つ意味でも、週2回のスクワットやかかと上げで筋肉量を維持するのがおすすめ。筋肉は血糖の受け皿なので、「貯筋」がそのまま血糖対策になります。`});
+  }
+  const a1cSeries=labL.map(l=>l.v.hba1c).filter(v=>v!=null);
+  if(a1cSeries.length>=2 && a1cSeries[a1cSeries.length-1]<=a1cSeries[a1cSeries.length-2]-0.2){
+    tips.push({t:`HbA1cが前回より${r1(a1cSeries[a1cSeries.length-2]-a1cSeries[a1cSeries.length-1])}ポイント改善しています。運動や生活の積み重ねが数字に表れてきた可能性があります。この調子で。`});
+  }
+
+  // 尿酸値と運動
+  const ua=lv('ua');
+  if(above(ua,itemOf('ua'))){
+    tips.push({t:`直近の検査で尿酸値(${ua.v})が基準範囲より高めです。運動との付き合い方は2点が基本とされています:息が切れるほどの激しい運動や強い筋トレは一時的に尿酸値を上げることがあるため、早歩きなどの中強度を主体にすること。そして運動中の脱水は尿酸値を上げるため、前後とこまめな水分補給を忘れないこと。数値の評価と対処は医師にご相談を。`});
+  }
+
+  // 服薬状況に応じた注意
+  if(D.meds.glu){
+    tips.push({t:'血糖を下げる薬を使用中とのこと。運動は血糖管理の味方ですが、薬と重なると低血糖が起きることがあります。空腹のまま長時間・高強度の運動をしない/ブドウ糖や飴を携帯する/ふらつき・冷や汗を感じたらすぐ中断して糖分をとる——この3つをセットで。運動量を大きく変えるときは、事前に主治医へ一言相談を。'});
+  }
+  if(D.meds.bp){
+    tips.push({t:'血圧を下げる薬を使用中の場合、運動後や急に立ち上がったときに立ちくらみが出やすいことがあります。筋トレのしゃがむ・立つ動作はゆっくり行い、めまいを感じたらその日は無理せず切り上げてください。'});
+  }
+  if(D.meds.chol){
+    tips.push({t:'コレステロールの薬を使用中で、筋トレ後に普段と明らかに違う強い筋肉痛や脱力が続く場合は、薬の影響のこともあります。我慢して続けず、医師に伝えてください。'});
+  }
+  if(D.meds.blood){
+    tips.push({t:'血液をサラサラにする薬を使用中は、打撲やけがのときに出血しやすくなります。転倒リスクの少ないウォーキングや室内での筋トレを選び、ぶつけやすい種目や環境は避けるのが無難です。'});
+  }
+
+  // 体重のトレンド
+  const w30=D.entries.filter(e=>e.weight!=null && e.date>=cut30).sort((a,b)=>a.date.localeCompare(b.date));
+  if(w30.length>=2){
+    const diff=r1(w30[w30.length-1].weight - w30[0].weight);
+    if(diff>=1) tips.push({t:`この30日で体重が約${diff}kg増えています。食事を我慢するより先に、歩く時間を1日10分足すところから始めるのが続けやすい方法です。`});
+    else if(diff<=-1) tips.push({t:`体重は下り基調(30日で${diff}kg)。順調ですが、急ぎすぎは禁物です。運動は「きつい」より「気持ちいい」と感じる強度を守りましょう。`});
+  }
+
+  // 睡眠との兼ね合い
+  const sl7=D.entries.filter(e=>e.sleep!=null).sort((a,b)=>b.date.localeCompare(a.date)).slice(0,7);
+  if(sl7.length>=3){
+    const avg=r1(sl7.reduce((a,e)=>a+e.sleep,0)/sl7.length);
+    if(avg<6) tips.push({t:`直近の睡眠が平均${avg}時間と短めです。睡眠不足のときは激しい運動より軽めが正解。夕方の散歩やストレッチで、むしろ睡眠の質を底上げする使い方がおすすめです。`});
+  }
+
+  if(!tips.length) tips.push({t:'記録が増えると、血圧・体重・睡眠の状況に合わせたアドバイスに変わります。まずは1日10分のウォーキングから。'});
+  return tips.slice(0,6);
+}
+
+/* ---------- 画面 ---------- */
+function card(label,val,unit,diffHtml){
+  return `<div class="card"><small>${label}</small><b>${val}</b><span class="u">${unit}</span>${diffHtml||''}</div>`;
+}
+function diffTag(cur,prev,goodWhenDown){
+  if(prev==null) return '';
+  const d=r1(cur-prev);
+  if(d===0) return '<span class="diff fl">±0</span>';
+  const up=d>0;
+  const cls=goodWhenDown?(up?'up':'dn'):(up?'dn':'up');
+  return `<span class="diff ${cls}">${up?'+':''}${d}</span>`;
+}
+
+function render(){
+  const w=latest('weight'), sl=latest('sleep');
+  const bpAll=bpReadings(), bpLast=bpAll[bpAll.length-1];
+  const hist=[...D.entries].sort((a,b)=>b.date.localeCompare(a.date)).slice(0,30);
+
+  let cards='';
+  if(w.cur) cards+=card('体重', w.cur.weight, 'kg', diffTag(w.cur.weight, w.prev&&w.prev.weight, true));
+  if(w.cur&&w.cur.fat!=null) cards+=card('体脂肪率', w.cur.fat, '%', '');
+  if(bpLast) cards+=card(`血圧${bpLast.t?`(${bpLast.t})`:''}`, `${bpLast.sys}/${bpLast.dia}`, bpLast.pulse!=null?`脈 ${bpLast.pulse}`:'', '');
+  if(sl.cur){
+    const week=D.entries.filter(e=>e.sleep!=null).sort((a,b)=>b.date.localeCompare(a.date)).slice(0,7);
+    const avg=r1(week.reduce((a,e)=>a+e.sleep,0)/week.length);
+    cards+=card('睡眠', sl.cur.sleep, `時間(7日平均 ${avg}h)`, '');
+  }
+
+  const h=`
+  <div class="grid">
+  <div>
+    <div class="panel">
+      <h2>きょうの記録(空欄の項目はスキップされます)</h2>
+      <div style="margin-bottom:10px"><label>日付</label><input type="date" id="f_date" value="${todayStr()}"></div>
+      <div class="sec"><div class="sw" style="background:var(--wt)"></div>体重・体組成</div>
+      <div class="frow">
+        <div><label>体重(kg)</label><input type="number" id="f_weight" step="0.1" min="1" placeholder="65.2" inputmode="decimal"></div>
+        <div><label>体脂肪率(%・任意)</label><input type="number" id="f_fat" step="0.1" min="1" placeholder="22.0" inputmode="decimal"></div>
+      </div>
+      <div class="sec"><div class="sw" style="background:var(--bp)"></div>血圧・脈拍</div>
+      <div class="frow">
+        <div><label>上(収縮期)</label><input type="number" id="f_sys" min="50" placeholder="120" inputmode="numeric"></div>
+        <div><label>下(拡張期)</label><input type="number" id="f_dia" min="30" placeholder="78" inputmode="numeric"></div>
+      </div>
+      <div class="frow">
+        <div><label>脈拍(任意)</label><input type="number" id="f_pulse" min="20" placeholder="68" inputmode="numeric"></div>
+        <div><label>計測時刻</label><input type="time" id="f_time" value="${nowTime()}"></div>
+      </div>
+      <div class="sec"><div class="sw" style="background:var(--slp)"></div>睡眠</div>
+      <div class="frow">
+        <div><label>睡眠時間(時間)</label><input type="number" id="f_sleep" step="0.1" min="0" max="24" placeholder="6.5" inputmode="decimal"></div>
+        <div></div>
+      </div>
+      <div class="sec"><div class="sw" style="background:var(--green)"></div>ウォーキング</div>
+      <div class="frow">
+        <div><label>時間(分)</label><input type="number" id="f_walkmin" min="1" placeholder="30" inputmode="numeric"></div>
+        <div><label>距離(km・任意)</label><input type="number" id="f_walkkm" step="0.1" min="0" placeholder="2.5" inputmode="decimal"></div>
+      </div>
+      <button class="btn" onclick="addEntry()">記録する</button>
+      <div class="msg" id="msg"></div>
+      ${storageOK
+        ?`<div class="saved">✓ 自動保存が有効${lastSaved?` — 最終保存 ${lastSaved.getHours()}:${String(lastSaved.getMinutes()).padStart(2,'0')}`:''}</div>`
+        :'<div class="saved err">⚠ 保存に接続できません。バックアップの書き出しをお使いください。</div>'}
+    </div>
+
+    <div class="panel">
+      <h2>最新の状態</h2>
+      ${cards?`<div class="cards">${cards}</div>`:'<div class="empty">記録を始めるとここに表示されます。</div>'}
+    </div>
+
+    <div class="panel">
+      <h2>今週のウォーキング(月曜はじまり)</h2>
+      ${(()=>{const {weekMin,weekKm,streak}=walkCalc(); const pct=Math.min(1,weekMin/D.walk.goal); const R=54,C=2*Math.PI*R; return `
+      <div class="ringwrap">
+        <svg class="ring" viewBox="0 0 132 132">
+          <circle cx="66" cy="66" r="${R}" fill="none" stroke="#E4EBE2" stroke-width="12"/>
+          <circle cx="66" cy="66" r="${R}" fill="none" stroke="var(--green)" stroke-width="12" stroke-linecap="round" stroke-dasharray="${C*pct} ${C}" transform="rotate(-90 66 66)" style="transition:stroke-dasharray .6s"/>
+          <text x="66" y="62" text-anchor="middle" font-size="24" font-weight="800" fill="var(--ink)">${weekMin}</text>
+          ${pct>=1?`<text x="66" y="80" text-anchor="middle" font-size="10.5" font-weight="800" fill="var(--green)">目標達成!</text>`:`<text x="66" y="80" text-anchor="middle" font-size="10.5" fill="var(--sub)">/ ${D.walk.goal} 分</text>`}
+        </svg>
+        <div class="kpis">
+          <div class="kpi"><b>${streak} 日</b><small>連続記録(ストリーク)</small></div>
+          <div class="kpi"><b>${r1(weekKm)} km</b><small>今週の距離</small></div>
+          <div class="goalrow">週の目標 <input type="number" id="wgoal" value="${D.walk.goal}" min="10" step="10"> 分
+            <button class="del" style="color:var(--green);font-size:12px;font-weight:700" onclick="setWalkGoal()">変更</button></div>
+        </div>
+      </div>`;})()}
+    </div>
+
+    <div class="panel">
+      <h2>服薬の設定(運動アドバイスに反映)</h2>
+      ${[['bp','血圧を下げる薬'],['glu','血糖を下げる薬(飲み薬・注射)'],['chol','コレステロールの薬'],['blood','血液をサラサラにする薬']].map(([k,nm])=>
+        `<label class="medrow"><input type="checkbox" ${D.meds[k]?'checked':''} onchange="toggleMed('${k}',this.checked)">${nm}</label>`).join('')}
+      <div class="note">該当する系統にチェックすると、運動アドバイスに注意点が加わります。この情報も他のデータと同じく、このアプリの中だけに保存されます。薬に関する疑問や変更は、必ず主治医・薬剤師にご相談ください。</div>
+    </div>
+
+    <div class="panel">
+      <h2>血液検査の入力(検査票から転記・空欄はスキップ)</h2>
+      <div style="margin-bottom:10px"><label>検査日</label><input type="date" id="l_date" value="${todayStr()}"></div>
+      ${labInputs()}
+      <button class="btn" onclick="addLab()">検査結果を記録する</button>
+      <div class="msg" id="lmsg"></div>
+    </div>
+
+    <div class="panel">
+      <h2>データのバックアップ</h2>
+      <div class="brow">
+        <button class="btn2" onclick="exportData()">書き出し</button>
+        <button class="btn2" onclick="importData()">読み込み</button>
+      </div>
+      <textarea id="io" placeholder="「書き出し」でデータが表示されます。別の端末では貼り付けて「読み込み」。"></textarea>
+      <div class="msg" id="iomsg"></div>
+    </div>
+  </div>
+
+  <div>
+    <div class="panel"><h2>体重の推移(直近30日)</h2>${chartWeight()}</div>
+    <div class="panel"><h2>血圧の推移(直近30日)</h2>${chartBP()}${bpAvgBlock()}</div>
+    <div class="panel"><h2>睡眠時間(直近30日)</h2>${chartSleep()}</div>
+    <div class="panel"><h2>ウォーキング(直近14日・分)</h2>${walkChart14()}${walkRecent()}</div>
+    <div class="panel">
+      <h2>運動のアドバイス</h2>
+      ${exAdvice().map(x=>`<div class="tip${x.warn?' warn':''}">${x.t}</div>`).join('')}
+      <div class="note">一般的な運動習慣のヒントです。運動の可否や適切な強度は体調や持病によって異なるため、判断に迷う場合は医師にご相談ください。</div>
+    </div>
+    <div class="panel">
+      <h2>血液検査の評価</h2>
+      ${labEval()}
+      <div class="brow" style="margin-top:10px">
+        <button class="btn2" onclick="editRanges=!editRanges;render()">${editRanges?'編集を終える':'基準範囲を編集'}</button>
+        <div></div>
+      </div>
+      ${editRanges?`<div class="frow"><div><label>項目を追加(名前)</label><input type="text" id="ni_name" placeholder="フェリチン"></div><div><label>単位</label><input type="text" id="ni_unit" placeholder="ng/mL"></div></div>
+      <div class="frow"><div><label>下限</label><input type="number" id="ni_min" step="0.01"></div><div><label>上限</label><input type="number" id="ni_max" step="0.01"></div></div>
+      <button class="btn2" style="width:100%;margin-bottom:10px" onclick="addLabItem()">この項目を追加する</button>`:''}
+      <div class="note">基準範囲の初期値は一般的な目安です(検査機関・性別・年齢で異なります)。お手元の検査票の基準範囲に合わせて編集してください。判定は範囲との機械的な比較であり、診断ではありません。範囲外の値や気になる変化は、必ず医師にご相談ください。</div>
+      ${labHistory()}
+    </div>
+    <div class="panel"><h2>検査値の推移</h2>${labChart()}</div>
+    <div class="panel">
+      <h2>履歴</h2>
+      ${hist.length?hist.map(e=>{
+        const parts=[];
+        if(e.weight!=null) parts.push(`体重 ${e.weight}kg${e.fat!=null?`(体脂肪 ${e.fat}%)`:''}`);
+        (e.bp||[]).forEach(r=>parts.push(`血圧${r.t?` ${r.t}`:''} ${r.sys}/${r.dia??'–'}${r.pulse!=null?` 脈 ${r.pulse}`:''}`));
+        if(e.sleep!=null) parts.push(`睡眠 ${e.sleep}h`);
+        return `<div class="h-item"><div class="d">${fmtDate(e.date)}</div>
+          <div class="vals">${parts.join(' / ')||'—'}</div>
+          <button class="del" onclick="delEntry('${e.date}')">✕</button></div>`;
+      }).join(''):'<div class="empty">まだ記録がありません。</div>'}
+    </div>
+  </div>
+  </div>`;
+  document.getElementById('app').innerHTML=h;
+}
+
+let cheerTimer;
+function showCheer(t){
+  const el=document.getElementById('cheer');
+  el.textContent=t; el.classList.add('show');
+  clearTimeout(cheerTimer);
+  cheerTimer=setTimeout(()=>el.classList.remove('show'),3800);
+}
+
+const num=id=>{const v=document.getElementById(id).value; return v===''?null:+v;};
+
+async function addEntry(){
+  const date=document.getElementById('f_date').value;
+  const weight=num('f_weight'), fat=num('f_fat');
+  const sys=num('f_sys'), dia=num('f_dia'), pulse=num('f_pulse');
+  const sleep=num('f_sleep');
+  const wmin=num('f_walkmin'), wkm=num('f_walkkm');
+  const time=document.getElementById('f_time').value||null;
+  const m=document.getElementById('msg');
+  if(!date){ m.textContent='日付を入力してください。'; m.style.display='block'; return; }
+  if([weight,fat,sys,dia,pulse,sleep,wmin,wkm].every(v=>v===null)){
+    m.textContent='どれか1項目は入力してください。'; m.style.display='block'; return;
+  }
+  if((sys!==null)!==(dia!==null)){
+    m.textContent='血圧は上と下をセットで入力してください。'; m.style.display='block'; return;
+  }
+  if(pulse!==null && sys===null){
+    m.textContent='脈拍は血圧とあわせて入力してください。'; m.style.display='block'; return;
+  }
+  if(wkm!==null && wmin===null){
+    m.textContent='ウォーキングは時間(分)もあわせて入力してください。'; m.style.display='block'; return;
+  }
+  let e=D.entries.find(x=>x.date===date);
+  if(!e){ e={date, ts:Date.now()}; D.entries.push(e); }
+  [['weight',weight],['fat',fat],['sleep',sleep]].forEach(([k,v])=>{ if(v!==null) e[k]=v; });
+  if(sys!==null){
+    (e.bp=e.bp||[]).push({t:time, sys, dia, pulse});
+    e.bp.sort((a,b)=>String(a.t||'').localeCompare(String(b.t||'')));
+  }
+  let cheer='記録しました。続けることが、いちばんの健康法です。';
+  if(wmin!==null && wmin>0){
+    const b=walkCalc();
+    D.walk.entries.push({date, min:wmin, km:wkm||0, ts:Date.now()});
+    const a=walkCalc();
+    cheer=pickWalkCheer(b,a,{min:wmin});
+  }
+  await save(); render();
+  showCheer(cheer);
+}
+async function delEntry(date){
+  D.entries=D.entries.filter(e=>e.date!==date);
+  await save(); render();
+}
+
+function exportData(){
+  const el=document.getElementById('io'), m=document.getElementById('iomsg');
+  el.value=JSON.stringify(D); el.select();
+  m.textContent='全選択しました。コピーして保管してください。';
+  m.style.display='block'; m.style.color='var(--green)';
+}
+async function importData(){
+  const el=document.getElementById('io'), m=document.getElementById('iomsg');
+  try{
+    const d=JSON.parse(el.value);
+    if(!d || !Array.isArray(d.entries)) throw 0;
+    if(typeof d.goal==='number' && !d.labs){
+      // あるくログのバックアップ形式 → ウォーキングデータとして取り込み
+      const ents=d.entries.filter(e=>/^\d{4}-\d{2}-\d{2}$/.test(e.date||'')&&+e.min>0)
+        .map(e=>({date:e.date, min:+e.min, km:+e.km||0, ts:+e.ts||Date.now()}));
+      D.walk={goal:+d.goal||150, entries:ents};
+      await save(); render();
+      showCheer(`あるくログのデータ(${ents.length}件)を取り込みました。`);
+      return;
+    }
+    d.entries=d.entries.filter(e=>/^\d{4}-\d{2}-\d{2}$/.test(e.date||''));
+    D=d; ensureLab();
+    await save(); render();
+    showCheer('データを読み込みました。');
+  }catch(e){
+    m.textContent='読み込めませんでした。書き出したデータをそのまま貼り付けてください。';
+    m.style.display='block'; m.style.color='var(--red)';
+  }
+}
+
+load();
+</script>
+<script>
+if('serviceWorker' in navigator){
+  window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js'));
+}
+</script>
+</body>
+</html>
