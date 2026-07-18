@@ -2,14 +2,8 @@
 <html lang="ja">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<title>からだノート</title>
-<link rel="manifest" href="manifest.json">
-<meta name="theme-color" content="#2C7A7B">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="default">
-<meta name="apple-mobile-web-app-title" content="からだノート">
-<link rel="apple-touch-icon" href="icon-180.png">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>からだノート v2.1.4 — AI健康アドバイス強化版</title>
 <style>
   :root{
     --bg:#EFF3F6; --panel:#FFFFFF; --ink:#1C3444; --sub:#64798A;
@@ -45,6 +39,9 @@
     padding:12px; font-size:15px; font-weight:700; cursor:pointer; font-family:inherit; margin-top:8px;}
   .btn:active{filter:brightness(1.1);}
   .msg{font-size:11.5px; color:var(--red); margin-top:6px; display:none;}
+  .delday{width:100%; background:none; border:none; color:var(--sub); font-size:11.5px;
+    font-family:inherit; cursor:pointer; margin-top:10px; text-decoration:underline; padding:4px;}
+  .delday:hover{color:var(--red);}
   .saved{font-size:11.5px; color:var(--green); font-weight:700; margin-top:8px;}
   .saved.err{color:var(--red);}
 
@@ -107,20 +104,41 @@
     font-size:13.5px; font-weight:700; line-height:1.6; text-align:center;
     box-shadow:0 8px 24px rgba(15,30,40,.28); opacity:0; transition:all .45s; max-width:88%; z-index:9; pointer-events:none;}
   .cheer.show{opacity:1; transform:translateX(-50%) translateY(0);}
+
+  .statusbar{position:sticky;top:0;z-index:20;margin:0 -16px 14px;padding:9px 16px;background:var(--ink);color:#fff;display:flex;justify-content:center;gap:22px;flex-wrap:wrap;font-size:12.5px;box-shadow:0 3px 10px rgba(20,40,55,.12)}
+  .statusbar b{font-variant-numeric:tabular-nums}.statusbar .stable{color:#9FE0B1}.statusbar .watch{color:#F4D08A}.statusbar .urgent{color:#FFAAA0}.statusbar .unknown{color:#C8D3DB}
+  .statebox{border-radius:12px;padding:14px 16px;margin-bottom:14px;border:1px solid var(--line)}
+  .statebox.stable{background:#EEF7F0;border-color:#BEDBC5}.statebox.watch{background:#FFF8E8;border-color:#E8D4A4}.statebox.urgent{background:#FFF0EE;border-color:#E4B2AB}.statebox.unknown{background:#F3F6F8}
+  .statehead{display:flex;justify-content:space-between;gap:12px;align-items:baseline}.statehead b{font-size:16px}.statehead span{font-size:23px;font-weight:800}
+  .statebox p{font-size:12.5px;line-height:1.7;margin-top:5px}.reasons{margin-top:8px;font-size:11.5px;color:var(--sub)}
+  .compare{display:grid;grid-template-columns:1fr 1fr;gap:10px}.compare .card b{font-size:16px}.deltaGood{color:var(--green)}.deltaBad{color:var(--red)}
+  .checklist label{display:flex;gap:8px;align-items:flex-start;padding:7px 0;border-bottom:1px dotted var(--line);font-size:12px;color:var(--ink)}.checklist input{margin-top:2px;accent-color:var(--teal)}
+  .symgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:10px}.symgrid input{width:100%}.symgrid label{text-align:center}
+  .privacy{background:#F7F9FA;border-left:3px solid var(--teal);padding:9px 11px;border-radius:0 8px 8px 0;font-size:11.5px;color:var(--sub);line-height:1.6;margin-bottom:12px}
+
+  .ai-summary{border:1px solid var(--line);border-radius:12px;padding:13px 14px;background:#F7FAFB;margin-bottom:10px}
+  .ai-summary b{display:block;font-size:15px;margin-bottom:4px}.ai-summary p{font-size:12px;line-height:1.7;color:var(--sub)}
+  .ai-item{border:1px solid var(--line);border-radius:11px;padding:12px 13px;margin-bottom:9px;background:#fff}
+  .ai-item.high{border-left:5px solid var(--red);background:#FFF6F4}.ai-item.mid{border-left:5px solid #C79532;background:#FFFBF1}.ai-item.low{border-left:5px solid var(--teal);background:#F3F9F9}
+  .ai-head{display:flex;justify-content:space-between;gap:8px;align-items:center;margin-bottom:5px}.ai-head b{font-size:13px}.ai-badge{font-size:10px;font-weight:800;border-radius:999px;padding:2px 7px;background:#E9EFF2;color:var(--sub)}
+  .ai-action{font-size:13px;font-weight:800;line-height:1.65}.ai-why{font-size:11px;color:var(--sub);line-height:1.6;margin-top:4px}
+  .memoBox{white-space:pre-wrap;background:#F8FAFB;border:1px solid var(--line);border-radius:9px;padding:10px;font-size:11.5px;line-height:1.7;margin-top:8px}
+  @media(max-width:520px){.symgrid{grid-template-columns:1fr 1fr}.compare{grid-template-columns:1fr}.statusbar{justify-content:flex-start;gap:14px}}
 </style>
 </head>
 <body>
 <header>
   <div class="eyebrow">PERSONAL HEALTH RECORD</div>
-  <h1>からだノート<small>体重・血圧・睡眠・検査・歩みをひとつに</small></h1>
+  <h1>からだノート<small>記録から「変化」と「次の行動」を見える化 · v2.1</small></h1>
 </header>
+<div class="statusbar"><span>健康状態 <b id="topState" class="unknown">判定前</b></span><span>記録充足 <b id="topData" class="unknown">—</b></span></div>
 
 <div id="app"><div class="loading">読み込み中…</div></div>
 <div class="cheer" id="cheer"></div>
 
 <script>
 const KEY='karada-data';
-let D={entries:[],labs:[],labItems:null}; // entries:日々の記録 / labs:血液検査 / labItems:項目マスタ
+let D={entries:[],labs:[],labItems:null,profile:{},care:{}}; // entries:日々の記録 / labs:血液検査 / labItems:項目マスタ
 let storageOK=true, lastSaved=null;
 
 function todayStr(d=new Date()){
@@ -133,6 +151,7 @@ function fmtDate(s){
   return `${+m}/${+d}(${w})`;
 }
 const r1=v=>Math.round(v*10)/10;
+function daysSince(s){return Math.round((new Date(todayStr())-new Date(s))/86400000);}
 function nowTime(){const d=new Date(),z=n=>String(n).padStart(2,'0');return `${z(d.getHours())}:${z(d.getMinutes())}`;}
 function bpReadings(){ // 全記録をフラットに {date,t,sys,dia,pulse}
   const out=[];
@@ -146,16 +165,20 @@ function dayBPAvg(e){ // 同日複数回の日内平均
 }
 
 async function load(){
+  let raw=null;
   try{
-    const r=localStorage.getItem(KEY);
-    if(r) D=JSON.parse(r);
+    if(window.storage&&window.storage.get){ const r=await window.storage.get(KEY); raw=r&&r.value; }
   }catch(e){}
+  if(!raw){ try{ raw=localStorage.getItem(KEY); }catch(e){} }
+  if(raw){ try{ D=JSON.parse(raw); }catch(e){} }
   ensureLab();
   render();
 }
 async function save(){
-  try{ localStorage.setItem(KEY, JSON.stringify(D)); storageOK=true; lastSaved=new Date(); }
-  catch(e){ storageOK=false; }
+  const raw=JSON.stringify(D); let ok=false;
+  try{ if(window.storage&&window.storage.set){ await window.storage.set(KEY,raw); ok=true; } }catch(e){}
+  try{ localStorage.setItem(KEY,raw); ok=true; }catch(e){}
+  storageOK=ok; if(ok) lastSaved=new Date();
 }
 
 function latest(key){ // その項目が入っている直近の記録(と一つ前)
@@ -288,6 +311,8 @@ function ensureLab(){
   if(!Array.isArray(D.labItems)||!D.labItems.length)
     D.labItems=LAB_DEFAULTS.map(([id,name,unit,min,max])=>({id,name,unit,min,max}));
   if(!D.meds||typeof D.meds!=='object') D.meds={bp:false,glu:false,chol:false,blood:false};
+  if(!D.profile||typeof D.profile!=='object') D.profile={};
+  if(!D.care||typeof D.care!=='object') D.care={};
   if(!D.walk||!Array.isArray(D.walk.entries)) D.walk={goal:150, entries:[]};
   if(!(+D.walk.goal>0)) D.walk.goal=150;
   // 旧形式の血圧(1日1回・時刻なし)を複数回形式へ自動移行
@@ -383,6 +408,7 @@ async function addLab(){
   const date=document.getElementById('l_date').value;
   const m=document.getElementById('lmsg');
   if(!date){ m.textContent='検査日を入力してください。'; m.style.display='block'; return; }
+  if(date>todayStr()){ m.textContent='未来の日付になっています。検査日を確認してください。'; m.style.display='block'; return; }
   const vals={}; let any=false;
   D.labItems.forEach(it=>{
     const el=document.getElementById('li_'+it.id);
@@ -496,99 +522,147 @@ function walkRecent(){
 async function delWalk(ts){ D.walk.entries=D.walk.entries.filter(e=>e.ts!==ts); await save(); render(); }
 async function setWalkGoal(){ const g=+document.getElementById('wgoal').value; if(g>0){ D.walk.goal=g; await save(); render(); } }
 
-function exAdvice(){
-  const tips=[];
-  const cut30=(()=>{const d=new Date(); d.setDate(d.getDate()-29); return todayStr(d);})();
-  const R=bpReadings();
-  const bp30=R.filter(r=>r.date>=cut30);
-  const recent=R[R.length-1];
+function adviceEngine(){
+  const items=[];
+  const add=(priority,category,action,why)=>items.push({priority,category,action,why});
+  const rank={high:0,mid:1,low:2};
+  const R=bpReadings(), recent=R[R.length-1];
+  const entries=[...D.entries].sort((a,b)=>a.date.localeCompare(b.date));
+  const latestE=entries[entries.length-1];
+  const cmp=periodCompare();
+  const labs=labSorted();
+  const lv=id=>{for(let i=labs.length-1;i>=0;i--)if(labs[i].v[id]!=null)return labs[i].v[id];return null};
+  const item=id=>D.labItems.find(x=>x.id===id);
+  const out=(id,v)=>{const it=item(id);return v!=null&&it&&((it.min!=null&&v<it.min)||(it.max!=null&&v>it.max))};
 
-  // 安全最優先:直近にかなり高い値がある場合は運動の助言をしない
-  if(recent && (recent.sys>=180 || recent.dia>=110)){
-    return [{warn:true, t:'直近の血圧にかなり高い値が記録されています。この状態で運動を始めたり強度を上げたりすることは勧められていません。まずは安静にし、早めに医療機関に相談してください。'}];
+  // 1. Safety gate
+  if(recent&&(recent.sys>=180||recent.dia>=110))
+    add('high','安全','運動は始めず、安静にして血圧を測り直し、早めに医療機関へ相談してください。',`直近血圧が ${recent.sys}/${recent.dia}（${fmtDate(recent.date)}測定）。${daysSince(recent.date)>2?'記録が数日前のものです。まず今日の血圧を測り直してください。':''}このアプリだけで緊急性は判断できません。胸痛・息苦しさ・麻痺などがあれば救急要請を検討してください。`);
+  if(latestE&&latestE.temp>=38&&daysSince(latestE.date)>=0&&daysSince(latestE.date)<=2)
+    add('high','体調','今日は運動より休養と水分を優先し、発熱が続く・悪化する場合は医療機関へ。',`最新体温 ${latestE.temp}℃（${fmtDate(latestE.date)}）。`);
+  if(latestE&&latestE.symptoms&&daysSince(latestE.date)>=0&&daysSince(latestE.date)<=2){
+    const m=Math.max(latestE.symptoms.pain||0,latestE.symptoms.fatigue||0,latestE.symptoms.nausea||0);
+    if(m>=8) add('high','症状','強い症状がある日は無理に活動せず、急な悪化や生活に支障がある場合は医療機関へ相談してください。',`痛み・だるさ・吐き気の最大値が ${m}/10。`);
+    else if(m>=5) add('mid','症状','今日は運動強度を下げ、症状が続くかを記録してください。',`症状の最大値が ${m}/10。明日も同程度なら受診メモに残すと説明しやすくなります。`);
   }
 
-  // 血圧の状況に応じて
-  if(bp30.length){
-    const sAvg=Math.round(bp30.reduce((a,r)=>a+r.sys,0)/bp30.length);
-    const dAvg=Math.round(bp30.reduce((a,r)=>a+r.dia,0)/bp30.length);
-    if(sAvg>=135 || dAvg>=85){
-      tips.push({t:`30日平均(${sAvg}/${dAvg})が家庭血圧の参考ライン以上です。ウォーキングなどの軽い有酸素運動を習慣にすることは血圧管理に役立つとされています。息が上がるほどの強度は避け、運動の可否や強度は一度かかりつけ医に確認しておくと安心です。`});
-    }else{
-      tips.push({t:`血圧の30日平均(${sAvg}/${dAvg})は落ち着いた範囲です。週150分(1日20分強)の早歩きを目安に、今の調子を保ちましょう。`});
+  // 2. Trends
+  if(recent&&recent.sys<180&&recent.dia<110){
+    const cut=(()=>{const d=new Date();d.setDate(d.getDate()-29);return todayStr(d)})();
+    const a=R.filter(x=>x.date>=cut);
+    if(a.length>=3){
+      const sa=Math.round(a.reduce((s,x)=>s+x.sys,0)/a.length), da=Math.round(a.reduce((s,x)=>s+x.dia,0)/a.length);
+      if(sa>=135||da>=85) add('mid','血圧','朝晩の同じ条件で測定を続け、平均値を受診時に見せてください。運動は会話できる程度の軽さに。',`30日平均 ${sa}/${da}（${a.length}回）。単発値より平均を重視しています。`);
+      else add('low','血圧','血圧は落ち着いています。今の測定習慣と無理のない活動を維持しましょう。',`30日平均 ${sa}/${da}（${a.length}回）。`);
     }
   }
-
-  // ウォーキングの継続(統合したあるくログ機能)
-  if(D.walk.entries.length){
-    const wc=walkCalc();
-    const dowW=(new Date().getDay()+6)%7, daysLeftW=7-dowW;
-    if(wc.weekMin>=D.walk.goal) tips.push({t:'今週のウォーキング目標はすでに達成。無理に上積みせず、疲れを残さないペース維持で。'});
-    else tips.push({t:`ウォーキング目標まであと${D.walk.goal-wc.weekMin}分。残り${daysLeftW}日なら1日${Math.ceil((D.walk.goal-wc.weekMin)/daysLeftW)}分ずつでクリアできます。`});
-    const dsW=o=>{const x=new Date(); x.setDate(x.getDate()-o); return todayStr(x);};
-    const sumW=(d1,d2)=>D.walk.entries.filter(e=>e.date>=d1&&e.date<=d2).reduce((a,e)=>a+e.min,0);
-    const l7=sumW(dsW(6),dsW(0)), p7=sumW(dsW(13),dsW(7));
-    if(p7>0 && l7<p7*0.8) tips.push({t:'ウォーキングは直近7日でペースダウン気味。距離より「ゼロの日を作らない」を優先すると立て直しやすいです。5分でも記録に。'});
-    if(wc.streak===0) tips.push({t:'ウォーキングの記録が途切れています。再開の日は10分だけでOK。歩き出せばだいたい続きます。'});
+  if(cmp.cur.sleep!=null){
+    if(cmp.cur.sleep<6) add('mid','睡眠','今日は強い運動を避け、夕方までの軽い散歩と早めの就寝を優先してください。',`直近7日の平均睡眠 ${cmp.cur.sleep}時間。`);
+    else if(cmp.prev.sleep!=null&&cmp.cur.sleep<cmp.prev.sleep-0.7) add('mid','睡眠','睡眠が前週より減っています。運動量を増やすより、就寝時刻を整える週にしましょう。',`前週 ${cmp.prev.sleep}時間 → 今週 ${cmp.cur.sleep}時間。`);
+  }
+  if(D.walk.entries.length||D.entries.length){
+  if(cmp.prev.walk>0&&cmp.cur.walk<cmp.prev.walk*.7)
+    add('low','活動','今日は5〜10分だけ歩き、再開のハードルを下げましょう。',`歩行時間が前週 ${cmp.prev.walk}分 → 今週 ${cmp.cur.walk}分。`);
+  else if(cmp.cur.walk<D.walk.goal){
+    const rem=Math.max(0,D.walk.goal-cmp.cur.walk);
+    add('low','活動',`今週はあと${rem}分。体調が良い日に10〜20分ずつ分けて達成しましょう。`,`週目標 ${D.walk.goal}分に対し現在 ${cmp.cur.walk}分。`);
+  }else add('low','活動','今週の目標は達成済みです。上積みより疲労を残さないことを優先してください。',`今週 ${cmp.cur.walk}分。`);
   }
 
-  // 血糖値と筋トレ(血液検査データから)
-  const labL=labSorted();
-  const lv=id=>{ for(let i=labL.length-1;i>=0;i--){ if(labL[i].v[id]!=null) return {v:labL[i].v[id], date:labL[i].date}; } return null; };
-  const itemOf=id=>D.labItems.find(x=>x.id===id);
-  const glu=lv('glu'), a1c=lv('hba1c');
-  const above=(val,it)=>!!(val&&it&&it.max!=null&&val.v>it.max);
-  const gluHigh=above(glu,itemOf('glu')), a1cHigh=above(a1c,itemOf('hba1c'));
-  if(gluHigh||a1cHigh){
-    const what=[gluHigh?`空腹時血糖 ${glu.v}`:null, a1cHigh?`HbA1c ${a1c.v}%`:null].filter(Boolean).join('と');
-    tips.push({t:`直近の検査で${what}が基準範囲より高めです。筋肉は血糖の最大の受け皿とされ、スクワットなど大きな筋肉を使う筋トレを週2〜3回続けることは、ウォーキングと並んで血糖管理に役立つとされています。食後1時間ほどの軽い運動も血糖の上がり方を抑えるとされます。数値の評価と運動の進め方は医師にご相談を。特に薬で血糖を下げている場合は、運動時の低血糖への注意が必要です。`});
-    tips.push({t:`筋トレのコツ:力を入れる瞬間に息を止めていきむと血圧が急上昇します。「上げるときに吐く・下ろすときに吸う」で呼吸を止めないこと。回数は「あと2回できる」くらいの余裕を残せば十分です。`});
-  }else if(glu||a1c){
-    tips.push({t:`血糖の検査値は基準範囲内です。この状態を保つ意味でも、週2回のスクワットやかかと上げで筋肉量を維持するのがおすすめ。筋肉は血糖の受け皿なので、「貯筋」がそのまま血糖対策になります。`});
-  }
-  const a1cSeries=labL.map(l=>l.v.hba1c).filter(v=>v!=null);
-  if(a1cSeries.length>=2 && a1cSeries[a1cSeries.length-1]<=a1cSeries[a1cSeries.length-2]-0.2){
-    tips.push({t:`HbA1cが前回より${r1(a1cSeries[a1cSeries.length-2]-a1cSeries[a1cSeries.length-1])}ポイント改善しています。運動や生活の積み重ねが数字に表れてきた可能性があります。この調子で。`});
+  if(cmp.cur.weight!=null&&cmp.prev.weight!=null){
+    const d=r1(cmp.cur.weight-cmp.prev.weight);
+    if(Math.abs(d)>=1) add('mid','体重','急な体重変化は食事だけで決めつけず、むくみ・食欲・体調と一緒に記録してください。',`7日平均が前週比 ${d>0?'+':''}${d}kg。`);
   }
 
-  // 尿酸値と運動
-  const ua=lv('ua');
-  if(above(ua,itemOf('ua'))){
-    tips.push({t:`直近の検査で尿酸値(${ua.v})が基準範囲より高めです。運動との付き合い方は2点が基本とされています:息が切れるほどの激しい運動や強い筋トレは一時的に尿酸値を上げることがあるため、早歩きなどの中強度を主体にすること。そして運動中の脱水は尿酸値を上げるため、前後とこまめな水分補給を忘れないこと。数値の評価と対処は医師にご相談を。`});
-  }
+  // 3. Labs and medication context
+  const a1c=lv('hba1c'), glu=lv('glu'), ua=lv('ua'), egfr=lv('egfr');
+  if(out('hba1c',a1c)||out('glu',glu))
+    add('mid','血糖','食後の軽い歩行を取り入れ、検査値と運動量を次回受診で一緒に確認してください。',`最新値: ${a1c!=null?'HbA1c '+a1c+'% ':''}${glu!=null?'血糖 '+glu:''}。服薬中は低血糖に注意。`);
+  if(out('ua',ua)) add('mid','尿酸','激しい運動を避け、水分補給を意識してください。',`尿酸 ${ua}。脱水や高強度運動で一時的に上がることがあります。`);
+  if(egfr!=null&&egfr<60) add('mid','腎機能','市販薬やサプリを追加する前に、検査値を医師・薬剤師へ見せて確認してください。',`eGFR ${egfr}。基準範囲との機械的比較であり診断ではありません。`);
+  if(D.meds.glu) add('low','服薬','運動時は低血糖症状に備え、空腹での長時間運動を避けてください。','血糖を下げる薬の設定がオンです。');
+  if(D.meds.bp) add('low','服薬','立ち上がりはゆっくり。運動後のふらつきがあれば中止してください。','降圧薬の設定がオンです。');
 
-  // 服薬状況に応じた注意
-  if(D.meds.glu){
-    tips.push({t:'血糖を下げる薬を使用中とのこと。運動は血糖管理の味方ですが、薬と重なると低血糖が起きることがあります。空腹のまま長時間・高強度の運動をしない/ブドウ糖や飴を携帯する/ふらつき・冷や汗を感じたらすぐ中断して糖分をとる——この3つをセットで。運動量を大きく変えるときは、事前に主治医へ一言相談を。'});
-  }
-  if(D.meds.bp){
-    tips.push({t:'血圧を下げる薬を使用中の場合、運動後や急に立ち上がったときに立ちくらみが出やすいことがあります。筋トレのしゃがむ・立つ動作はゆっくり行い、めまいを感じたらその日は無理せず切り上げてください。'});
-  }
-  if(D.meds.chol){
-    tips.push({t:'コレステロールの薬を使用中で、筋トレ後に普段と明らかに違う強い筋肉痛や脱力が続く場合は、薬の影響のこともあります。我慢して続けず、医師に伝えてください。'});
-  }
-  if(D.meds.blood){
-    tips.push({t:'血液をサラサラにする薬を使用中は、打撲やけがのときに出血しやすくなります。転倒リスクの少ないウォーキングや室内での筋トレを選び、ぶつけやすい種目や環境は避けるのが無難です。'});
-  }
-
-  // 体重のトレンド
-  const w30=D.entries.filter(e=>e.weight!=null && e.date>=cut30).sort((a,b)=>a.date.localeCompare(b.date));
-  if(w30.length>=2){
-    const diff=r1(w30[w30.length-1].weight - w30[0].weight);
-    if(diff>=1) tips.push({t:`この30日で体重が約${diff}kg増えています。食事を我慢するより先に、歩く時間を1日10分足すところから始めるのが続けやすい方法です。`});
-    else if(diff<=-1) tips.push({t:`体重は下り基調(30日で${diff}kg)。順調ですが、急ぎすぎは禁物です。運動は「きつい」より「気持ちいい」と感じる強度を守りましょう。`});
-  }
-
-  // 睡眠との兼ね合い
-  const sl7=D.entries.filter(e=>e.sleep!=null).sort((a,b)=>b.date.localeCompare(a.date)).slice(0,7);
-  if(sl7.length>=3){
-    const avg=r1(sl7.reduce((a,e)=>a+e.sleep,0)/sl7.length);
-    if(avg<6) tips.push({t:`直近の睡眠が平均${avg}時間と短めです。睡眠不足のときは激しい運動より軽めが正解。夕方の散歩やストレッチで、むしろ睡眠の質を底上げする使い方がおすすめです。`});
-  }
-
-  if(!tips.length) tips.push({t:'記録が増えると、血圧・体重・睡眠の状況に合わせたアドバイスに変わります。まずは1日10分のウォーキングから。'});
-  return tips.slice(0,6);
+  if(!items.length) add('low','記録','まずは体重・血圧・睡眠のうち1〜2項目を1週間続けてください。','記録が増えるほど、単発値ではなく変化を使った助言になります。');
+  items.sort((a,b)=>rank[a.priority]-rank[b.priority]);
+  const hasHigh=items.some(x=>x.priority==='high');
+  const resting=hasHigh||items.some(x=>x.priority==='mid'&&x.category==='症状');
+  const shown=resting?items.filter(x=>x.category!=='活動'):items;
+  if(resting&&shown.length<5)shown.push({priority:'low',category:'活動',action:'体調が落ち着いてから、短い散歩など軽い活動から再開しましょう。',why:'今日は安全と回復を優先するため、活動量の助言は控えています。'});
+  return {summary:hasHigh?'安全確認を最優先してください。':shown.some(x=>x.priority==='mid')?'今週は「整える」項目があります。':'大きな警告はなく、維持と継続が中心です。',items:shown.slice(0,5)};
 }
+function renderAdvice(){
+  const a=adviceEngine();
+  const names={high:'優先',mid:'注意',low:'提案'};
+  return `<div class="ai-summary"><b>${a.summary}</b><p>入力された記録を横断して、優先度の高い順に表示しています。診断や薬の変更は行いません。</p></div>`+
+    a.items.map(x=>`<div class="ai-item ${x.priority}"><div class="ai-head"><b>${x.category}</b><span class="ai-badge">${names[x.priority]}</span></div><div class="ai-action">${x.action}</div><div class="ai-why">根拠: ${x.why}</div></div>`).join('');
+}
+function visitMemo(){
+  const s=healthStatus(), c=periodCompare(), e=[...D.entries].sort((a,b)=>a.date.localeCompare(b.date)).slice(-1)[0];
+  const R=bpReadings(), r=R[R.length-1], labs=labSorted(), l=labs[labs.length-1];
+  const lines=['【からだノート 受診メモ】',`状態: ${s.label}`,`直近7日: 体重 ${c.cur.weight??'—'}kg / 睡眠 ${c.cur.sleep??'—'}h / 血圧 ${c.cur.bp} / 歩行 ${c.cur.walk}分`];
+  if(r)lines.push(`最新血圧: ${r.sys}/${r.dia}${r.pulse!=null?' 脈'+r.pulse:''}`);
+  if(e&&e.temp!=null)lines.push(`体温: ${e.temp}℃`);
+  if(e&&e.symptoms)lines.push(`症状(0-10): 痛み${e.symptoms.pain??'—'} だるさ${e.symptoms.fatigue??'—'} 吐き気${e.symptoms.nausea??'—'}`);
+  if(e&&e.memo)lines.push(`本人メモ: ${e.memo}`);
+  if(l){const vals=D.labItems.filter(it=>l.v[it.id]!=null).slice(0,8).map(it=>`${it.name} ${l.v[it.id]}${it.unit}`).join(' / ');lines.push(`最新検査(${l.date}): ${vals}`)}
+  return lines.join('\n');
+}
+function copyVisitMemo(){
+  const t=visitMemo();
+  if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(t).then(()=>showCheer('受診メモをコピーしました。')).catch(()=>showCheer('コピーできませんでした。'));
+  else{const el=document.createElement('textarea');el.value=t;document.body.appendChild(el);el.select();document.execCommand('copy');el.remove();showCheer('受診メモをコピーしました。');}
+}
+
+
+function healthStatus(){
+  const reasons=[]; let level='stable';
+  const R=bpReadings(), recent=R[R.length-1];
+  if(recent&&(recent.sys>=180||recent.dia>=110)){level='urgent';reasons.push(`直近血圧 ${recent.sys}/${recent.dia}（${fmtDate(recent.date)}）`);}
+  else if(recent&&(recent.sys>=160||recent.dia>=100)){level='watch';reasons.push(`直近血圧 ${recent.sys}/${recent.dia}（${fmtDate(recent.date)}）`);}
+  const labs=labSorted(), cur=labs[labs.length-1];
+  if(cur){
+    const hit=[]; D.labItems.forEach(it=>{const v=cur.v[it.id];if(v!=null&&((it.min!=null&&v<it.min)||(it.max!=null&&v>it.max)))hit.push(it.name);});
+    if(hit.length){if(level==='stable')level='watch';reasons.push(`検査範囲外 ${hit.slice(0,3).join('・')}${hit.length>3?'ほか':''}`);}
+  }
+  const e=[...D.entries].sort((a,b)=>a.date.localeCompare(b.date)).slice(-1)[0];
+  if(e&&e.temp!=null&&e.temp>=38&&daysSince(e.date)>=0&&daysSince(e.date)<=2){level='urgent';reasons.push(`体温 ${e.temp}℃（${fmtDate(e.date)}）`);}
+  if(e&&e.symptoms&&daysSince(e.date)>=0&&daysSince(e.date)<=2){
+    const mx=Math.max(e.symptoms.pain||0,e.symptoms.fatigue||0,e.symptoms.nausea||0);
+    if(mx>=8){level='urgent';reasons.push('強い症状の記録');}
+    else if(mx>=5&&level==='stable'){level='watch';reasons.push('中等度以上の症状');}
+  }
+  const days=new Set(D.entries.map(e=>e.date));
+  const dataCount=['weight','sleep'].filter(k=>D.entries.some(e=>e[k]!=null)).length+(R.length?1:0)+(labs.length?1:0);
+  if(dataCount===0) level='unknown';
+  const labels={stable:'大きな警告なし',watch:'注意して経過確認',urgent:'早めの相談を検討',unknown:'データ不足'};
+  const cls=level;
+  return {level,cls,label:labels[level],reasons,dataCount,days:days.size};
+}
+function periodCompare(){
+  const today=new Date();
+  const ds=o=>{const d=new Date(today);d.setDate(d.getDate()-o);return todayStr(d)};
+  const avg=(arr,key)=>{const v=arr.map(x=>x[key]).filter(x=>x!=null);return v.length?r1(v.reduce((a,b)=>a+b,0)/v.length):null};
+  const cur=D.entries.filter(e=>e.date>=ds(6)), prev=D.entries.filter(e=>e.date>=ds(13)&&e.date<=ds(7));
+  const bpP=(a,b)=>{const r=bpReadings().filter(x=>x.date>=a&&x.date<=b);return r.length?`${Math.round(r.reduce((s,x)=>s+x.sys,0)/r.length)}/${Math.round(r.reduce((s,x)=>s+x.dia,0)/r.length)}`:'—'};
+  const walk=(a,b)=>D.walk.entries.filter(e=>e.date>=a&&e.date<=b).reduce((s,e)=>s+e.min,0);
+  return {cur:{weight:avg(cur,'weight'),sleep:avg(cur,'sleep'),bp:bpP(ds(6),ds(0)),walk:walk(ds(6),ds(0))},prev:{weight:avg(prev,'weight'),sleep:avg(prev,'sleep'),bp:bpP(ds(13),ds(7)),walk:walk(ds(13),ds(7))}};
+}
+function statusPanel(){
+  const s=healthStatus();
+  setTimeout(()=>{const a=document.getElementById('topState'),b=document.getElementById('topData');if(a){a.textContent=s.label;a.className=s.cls;}if(b){b.textContent=s.dataCount+'/4系統';b.className=s.dataCount>=3?'stable':(s.dataCount?'watch':'unknown');}},0);
+  const msg=s.level==='urgent'?'記録だけで判断せず、症状が強い・急に悪化した・息苦しさや胸痛などがある場合は医療機関へ。':s.level==='watch'?'単発値より推移を確認し、続く場合や不安がある場合は医師へ相談してください。':s.level==='unknown'?'まず1〜2項目から記録すると、変化を比較できるようになります。':'現在の入力範囲では大きな警告は見つかっていません。これは診断ではありません。';
+  return `<div class="statebox ${s.cls}"><div class="statehead"><b>今日の健康状態</b><span>${s.label}</span></div><p>${msg}</p><div class="reasons">${s.reasons.length?'検出理由: '+s.reasons.join(' / '):'検出理由: なし'} · 記録日数 ${s.days}日</div></div>`;
+}
+function comparePanel(){
+  const c=periodCompare(); const f=v=>v==null?'—':v;
+  return `<div class="compare"><div class="card"><small>直近7日</small><b>体重 ${f(c.cur.weight)}kg</b><div class="note">睡眠 ${f(c.cur.sleep)}h · 血圧 ${c.cur.bp} · 歩行 ${c.cur.walk}分</div></div><div class="card"><small>その前の7日</small><b>体重 ${f(c.prev.weight)}kg</b><div class="note">睡眠 ${f(c.prev.sleep)}h · 血圧 ${c.prev.bp} · 歩行 ${c.prev.walk}分</div></div></div>`;
+}
+function careChecklist(){
+  const items=['血圧は安静後に測った','症状の強さを0〜10で記録した','薬は指示どおり服用した','気になる変化を受診メモに残した'];
+  return `<div class="checklist">${items.map((x,i)=>`<label><input type="checkbox" ${D.care['c'+i]?'checked':''} onchange="setCare('c${i}',this.checked)">${x}</label>`).join('')}</div>`;
+}
+async function setCare(k,v){D.care[k]=!!v;await save();}
 
 /* ---------- 画面 ---------- */
 function card(label,val,unit,diffHtml){
@@ -606,7 +680,6 @@ function diffTag(cur,prev,goodWhenDown){
 function render(){
   const w=latest('weight'), sl=latest('sleep');
   const bpAll=bpReadings(), bpLast=bpAll[bpAll.length-1];
-  const hist=[...D.entries].sort((a,b)=>b.date.localeCompare(a.date)).slice(0,30);
 
   let cards='';
   if(w.cur) cards+=card('体重', w.cur.weight, 'kg', diffTag(w.cur.weight, w.prev&&w.prev.weight, true));
@@ -619,10 +692,13 @@ function render(){
   }
 
   const h=`
+  ${statusPanel()}
+  <div class="panel"><h2>7日間の比較</h2>${comparePanel()}<div class="note">平均は記録がある日のみで計算。単発値ではなく変化を見るための比較です。</div></div>
   <div class="grid">
   <div>
     <div class="panel">
       <h2>きょうの記録(空欄の項目はスキップされます)</h2>
+      <div class="privacy">このアプリは記録と変化の確認を助ける道具です。診断や薬の変更は行いません。保存先は端末内を優先し、バックアップは利用者自身が管理します。</div>
       <div style="margin-bottom:10px"><label>日付</label><input type="date" id="f_date" value="${todayStr()}"></div>
       <div class="sec"><div class="sw" style="background:var(--wt)"></div>体重・体組成</div>
       <div class="frow">
@@ -643,12 +719,17 @@ function render(){
         <div><label>睡眠時間(時間)</label><input type="number" id="f_sleep" step="0.1" min="0" max="24" placeholder="6.5" inputmode="decimal"></div>
         <div></div>
       </div>
+      <div class="sec"><div class="sw" style="background:var(--red)"></div>体調・症状</div>
+      <div class="frow"><div><label>体温(℃・任意)</label><input type="number" id="f_temp" step="0.1" min="30" max="45" placeholder="36.5" inputmode="decimal"></div><div><label>服薬できた</label><select class="lsel" id="f_taken" style="margin:0"><option value="">未入力</option><option value="yes">はい</option><option value="no">いいえ</option></select></div></div>
+      <div class="symgrid"><div><label>痛み 0〜10</label><input type="number" id="f_pain" min="0" max="10" placeholder="0"></div><div><label>だるさ 0〜10</label><input type="number" id="f_fatigue" min="0" max="10" placeholder="0"></div><div><label>吐き気 0〜10</label><input type="number" id="f_nausea" min="0" max="10" placeholder="0"></div></div>
+      <div style="margin-bottom:10px"><label>受診時に伝えたいメモ</label><input type="text" id="f_memo" maxlength="160" placeholder="いつから・何をすると・どのくらい"></div>
       <div class="sec"><div class="sw" style="background:var(--green)"></div>ウォーキング</div>
       <div class="frow">
         <div><label>時間(分)</label><input type="number" id="f_walkmin" min="1" placeholder="30" inputmode="numeric"></div>
         <div><label>距離(km・任意)</label><input type="number" id="f_walkkm" step="0.1" min="0" placeholder="2.5" inputmode="decimal"></div>
       </div>
       <button class="btn" onclick="addEntry()">記録する</button>
+      <button class="delday" onclick="delEntryByDate()">選択中の日付の記録を削除</button>
       <div class="msg" id="msg"></div>
       ${storageOK
         ?`<div class="saved">✓ 自動保存が有効${lastSaved?` — 最終保存 ${lastSaved.getHours()}:${String(lastSaved.getMinutes()).padStart(2,'0')}`:''}</div>`
@@ -694,6 +775,8 @@ function render(){
       <div class="msg" id="lmsg"></div>
     </div>
 
+    <div class="panel"><h2>セルフチェック</h2>${careChecklist()}<div class="note">チェックは今日の確認用です。医療判断の代わりにはなりません。</div></div>
+
     <div class="panel">
       <h2>データのバックアップ</h2>
       <div class="brow">
@@ -711,9 +794,15 @@ function render(){
     <div class="panel"><h2>睡眠時間(直近30日)</h2>${chartSleep()}</div>
     <div class="panel"><h2>ウォーキング(直近14日・分)</h2>${walkChart14()}${walkRecent()}</div>
     <div class="panel">
-      <h2>運動のアドバイス</h2>
-      ${exAdvice().map(x=>`<div class="tip${x.warn?' warn':''}">${x.t}</div>`).join('')}
-      <div class="note">一般的な運動習慣のヒントです。運動の可否や適切な強度は体調や持病によって異なるため、判断に迷う場合は医師にご相談ください。</div>
+      <h2>AI健康アドバイス</h2>
+      ${renderAdvice()}
+      <div class="note">記録に基づく優先順位づけです。診断ではありません。急な悪化、胸痛、息苦しさ、意識障害などがある場合は、この表示より医療機関への相談を優先してください。</div>
+    </div>
+    <div class="panel">
+      <h2>受診時に見せる要約</h2>
+      <button class="btn2" style="width:100%" onclick="copyVisitMemo()">受診メモをコピー</button>
+      <div class="memoBox">${escT(visitMemo())}</div>
+      <div class="note">直近の記録を自動要約します。内容を確認し、必要に応じて補足して医師・看護師・薬剤師へお見せください。</div>
     </div>
     <div class="panel">
       <h2>血液検査の評価</h2>
@@ -729,18 +818,6 @@ function render(){
       ${labHistory()}
     </div>
     <div class="panel"><h2>検査値の推移</h2>${labChart()}</div>
-    <div class="panel">
-      <h2>履歴</h2>
-      ${hist.length?hist.map(e=>{
-        const parts=[];
-        if(e.weight!=null) parts.push(`体重 ${e.weight}kg${e.fat!=null?`(体脂肪 ${e.fat}%)`:''}`);
-        (e.bp||[]).forEach(r=>parts.push(`血圧${r.t?` ${r.t}`:''} ${r.sys}/${r.dia??'–'}${r.pulse!=null?` 脈 ${r.pulse}`:''}`));
-        if(e.sleep!=null) parts.push(`睡眠 ${e.sleep}h`);
-        return `<div class="h-item"><div class="d">${fmtDate(e.date)}</div>
-          <div class="vals">${parts.join(' / ')||'—'}</div>
-          <button class="del" onclick="delEntry('${e.date}')">✕</button></div>`;
-      }).join(''):'<div class="empty">まだ記録がありません。</div>'}
-    </div>
   </div>
   </div>`;
   document.getElementById('app').innerHTML=h;
@@ -760,12 +837,16 @@ async function addEntry(){
   const date=document.getElementById('f_date').value;
   const weight=num('f_weight'), fat=num('f_fat');
   const sys=num('f_sys'), dia=num('f_dia'), pulse=num('f_pulse');
-  const sleep=num('f_sleep');
+  const sleep=num('f_sleep'), temp=num('f_temp');
+  const pain=num('f_pain'), fatigue=num('f_fatigue'), nausea=num('f_nausea');
+  const taken=document.getElementById('f_taken').value||null;
+  const memo=document.getElementById('f_memo').value.trim().slice(0,160);
   const wmin=num('f_walkmin'), wkm=num('f_walkkm');
   const time=document.getElementById('f_time').value||null;
   const m=document.getElementById('msg');
   if(!date){ m.textContent='日付を入力してください。'; m.style.display='block'; return; }
-  if([weight,fat,sys,dia,pulse,sleep,wmin,wkm].every(v=>v===null)){
+  if(date>todayStr()){ m.textContent='未来の日付になっています。日付を確認してください。'; m.style.display='block'; return; }
+  if([weight,fat,sys,dia,pulse,sleep,temp,pain,fatigue,nausea,wmin,wkm].every(v=>v===null)&&!taken&&!memo){
     m.textContent='どれか1項目は入力してください。'; m.style.display='block'; return;
   }
   if((sys!==null)!==(dia!==null)){
@@ -779,7 +860,10 @@ async function addEntry(){
   }
   let e=D.entries.find(x=>x.date===date);
   if(!e){ e={date, ts:Date.now()}; D.entries.push(e); }
-  [['weight',weight],['fat',fat],['sleep',sleep]].forEach(([k,v])=>{ if(v!==null) e[k]=v; });
+  [['weight',weight],['fat',fat],['sleep',sleep],['temp',temp]].forEach(([k,v])=>{ if(v!==null) e[k]=v; });
+  if([pain,fatigue,nausea].some(v=>v!==null)) e.symptoms={pain,fatigue,nausea};
+  if(taken) e.medTaken=taken;
+  if(memo) e.memo=memo;
   if(sys!==null){
     (e.bp=e.bp||[]).push({t:time, sys, dia, pulse});
     e.bp.sort((a,b)=>String(a.t||'').localeCompare(String(b.t||'')));
@@ -794,9 +878,19 @@ async function addEntry(){
   await save(); render();
   showCheer(cheer);
 }
-async function delEntry(date){
-  D.entries=D.entries.filter(e=>e.date!==date);
+async function delEntryByDate(){
+  const date=document.getElementById('f_date').value;
+  const m=document.getElementById('msg');
+  m.style.display='none';
+  if(!date){ m.textContent='削除する日付を選んでください。'; m.style.display='block'; return; }
+  const e=D.entries.find(x=>x.date===date);
+  const w=D.walk.entries.filter(x=>x.date===date);
+  if(!e&&!w.length){ m.textContent=`${fmtDate(date)}の記録はありません。`; m.style.display='block'; return; }
+  if(!confirm(`${fmtDate(date)}の記録(体重・血圧・睡眠など${w.length?'とウォーキング':''})を削除します。よろしいですか?`)) return;
+  D.entries=D.entries.filter(x=>x.date!==date);
+  D.walk.entries=D.walk.entries.filter(x=>x.date!==date);
   await save(); render();
+  showCheer(`${fmtDate(date)}の記録を削除しました。`);
 }
 
 function exportData(){
@@ -830,11 +924,6 @@ async function importData(){
 }
 
 load();
-</script>
-<script>
-if('serviceWorker' in navigator){
-  window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js'));
-}
 </script>
 </body>
 </html>
